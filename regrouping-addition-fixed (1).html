@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>جمع الأعداد مع إعادة التجميع</title>
+  <script src="/_sdk/element_sdk.js"></script>
+
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    html, body { height: 100%; width: 100%; }
+
+    .main-container {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: auto;
+    }
+
+    .header {
+      background: white;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .header h1 {
+      margin: 0 0 10px 0;
+      color: #667eea;
+      font-size: 32px;
+    }
+
+    .header p {
+      margin: 0;
+      color: #666;
+      font-size: 18px;
+    }
+
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+    }
+
+    .calculator-card {
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      max-width: 500px;
+      width: 100%;
+    }
+
+    .number-display {
+      background: #f8f9fa;
+      border-radius: 15px;
+      padding: 30px;
+      margin-bottom: 30px;
+    }
+
+    .number-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 60px;
+      gap: 15px;
+      margin-bottom: 15px;
+      align-items: center;
+    }
+
+    .place-value { text-align: center; }
+
+    .place-label {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+
+    .digit-box {
+      background: white;
+      border: 3px solid #667eea;
+      border-radius: 10px;
+      padding: 15px;
+      font-size: 36px;
+      font-weight: bold;
+      color: #333;
+      text-align: center;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .operator {
+      font-size: 32px;
+      font-weight: bold;
+      color: #667eea;
+      text-align: center;
+    }
+
+    .line {
+      grid-column: 1 / -1;
+      height: 3px;
+      background: #667eea;
+      margin: 10px 0;
+    }
+
+    .carry-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 60px;
+      gap: 15px;
+      margin-bottom: 10px;
+    }
+
+    .carry-box {
+      text-align: center;
+      font-size: 20px;
+      color: #e74c3c;
+      font-weight: bold;
+      min-height: 30px;
+    }
+
+    .result-box { background: #4CAF50; color: white; }
+
+    .controls { display: flex; gap: 15px; margin-top: 30px; }
+
+    .btn {
+      flex: 1;
+      padding: 15px 30px;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-primary { background: #667eea; color: white; }
+    .btn-primary:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary { background: #4CAF50; color: white; }
+    .btn-secondary:hover {
+      background: #45a049;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+    }
+
+    .explanation {
+      background: #fff3cd;
+      border: 2px solid #ffc107;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .explanation-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #856404;
+      margin-bottom: 10px;
+    }
+
+    .explanation-text {
+      font-size: 16px;
+      color: #856404;
+      line-height: 1.8;
+    }
+
+    .footer {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 20px;
+      text-align: center;
+      border-top: 3px solid #667eea;
+    }
+
+    .footer p { margin: 5px 0; color: #333; font-size: 16px; }
+    .footer .author { font-weight: bold; color: #667eea; }
+
+    @media (max-width: 600px) {
+      .calculator-card { padding: 25px; }
+      .digit-box { font-size: 28px; padding: 10px; min-height: 50px; }
+      .header h1 { font-size: 24px; }
+      .header p { font-size: 16px; }
+    }
+  </style>
+
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+</head>
+
+<body>
+  <div class="main-container">
+    <div class="header">
+      <h1 id="main-title">إعادة التجميع في الجمع</h1>
+      <p id="subtitle">أحتاج أحياناً إلى إعادة التجميع إذا كان ناتج جمع آحاد العددين أكثر من ٩</p>
+    </div>
+
+    <div class="content">
+      <div class="calculator-card">
+        <div class="number-display">
+          <div class="carry-row">
+            <div class="carry-box" id="carry-ones"></div>
+            <div class="carry-box" id="carry-tens"></div>
+            <div></div>
+          </div>
+
+          <div class="number-row">
+            <div class="place-value">
+              <div class="place-label">آحاد</div>
+              <div class="digit-box" id="num1-ones">٧</div>
+            </div>
+            <div class="place-value">
+              <div class="place-label">عشرات</div>
+              <div class="digit-box" id="num1-tens">٢</div>
+            </div>
+            <div class="operator"></div>
+          </div>
+
+          <div class="number-row">
+            <div class="place-value">
+              <div class="place-label">آحاد</div>
+              <div class="digit-box" id="num2-ones">٥</div>
+            </div>
+            <div class="place-value">
+              <div class="place-label">عشرات</div>
+              <div class="digit-box" id="num2-tens">١</div>
+            </div>
+            <div class="operator">+</div>
+          </div>
+
+          <div class="line"></div>
+
+          <div class="number-row" id="result-row" style="display:none;">
+            <div class="place-value">
+              <div class="digit-box result-box" id="result-ones"></div>
+            </div>
+            <div class="place-value">
+              <div class="digit-box result-box" id="result-tens"></div>
+            </div>
+            <div class="operator">=</div>
+          </div>
+        </div>
+
+        <div id="explanation" class="explanation" style="display:none;">
+          <div class="explanation-title">شرح الحل:</div>
+          <div class="explanation-text" id="explanation-text"></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-primary" id="new-btn">مثال جديد</button>
+          <button class="btn btn-secondary" id="solve-btn">حل المسألة</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p class="author">أ: <span id="author-name">فاطمة هزازي</span></p>
+      <p id="organization">ملتقى معلمي ومعلمات الرياضيات</p>
+      <p id="platform">الملتقى التفاعلي</p>
+    </div>
+  </div>
+
+  <script>
+    const arabicNumerals = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+
+    // ✅ رقم واحد
+    function toArabicDigit(d) {
+      const n = Number(d);
+      return Number.isInteger(n) && n >= 0 && n <= 9 ? arabicNumerals[n] : '';
+    }
+
+    // ✅ أي عدد (10، 12، 90...)
+    function toArabicNumber(value) {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return '';
+      return String(Math.trunc(n)).split('').map(ch => {
+        if (ch === '-') return '-';
+        const digit = ch.charCodeAt(0) - 48;
+        return (digit >= 0 && digit <= 9) ? arabicNumerals[digit] : ch;
+      }).join('');
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    let currentProblem = {};
+    let expectedCarry = 0;
+
+    function generateProblem() {
+      const withRegrouping = Math.random() < 0.6;
+
+      let num1Ones, num2Ones;
+      if (withRegrouping) {
+        num1Ones = randInt(1, 9);
+        num2Ones = randInt(10 - num1Ones, 9);
+        expectedCarry = 1;
+      } else {
+        num1Ones = randInt(0, 9);
+        num2Ones = randInt(0, 9 - num1Ones);
+        expectedCarry = 0;
+      }
+
+      const num1Tens = randInt(0, 9 - expectedCarry);
+      const num2Tens = randInt(0, 9 - expectedCarry - num1Tens);
+
+      currentProblem = { num1Tens, num1Ones, num2Tens, num2Ones };
+
+      document.getElementById('num1-tens').textContent = toArabicDigit(num1Tens);
+      document.getElementById('num1-ones').textContent = toArabicDigit(num1Ones);
+      document.getElementById('num2-tens').textContent = toArabicDigit(num2Tens);
+      document.getElementById('num2-ones').textContent = toArabicDigit(num2Ones);
+
+      document.getElementById('carry-tens').textContent = '';
+      document.getElementById('carry-ones').textContent = '';
+      document.getElementById('result-row').style.display = 'none';
+      document.getElementById('explanation').style.display = 'none';
+    }
+
+    function solveProblem() {
+      const onesSum = currentProblem.num1Ones + currentProblem.num2Ones;
+      const needsRegrouping = onesSum >= 10;
+
+      let resultOnes, resultTens, carry = 0;
+
+      if (needsRegrouping) {
+        resultOnes = onesSum - 10;
+        carry = 1;
+        document.getElementById('carry-tens').textContent = toArabicDigit(carry);
+      } else {
+        resultOnes = onesSum;
+      }
+
+      resultTens = currentProblem.num1Tens + currentProblem.num2Tens + carry;
+
+      document.getElementById('result-ones').textContent = toArabicDigit(resultOnes);
+      document.getElementById('result-tens').textContent = toArabicDigit(resultTens);
+      document.getElementById('result-row').style.display = 'grid';
+
+      const onesExpr = `<span dir="ltr">${toArabicNumber(currentProblem.num1Ones)} + ${toArabicNumber(currentProblem.num2Ones)} = ${toArabicNumber(onesSum)}</span>`;
+      const tensExprCarry = `<span dir="ltr">${toArabicNumber(currentProblem.num1Tens)} + ${toArabicNumber(currentProblem.num2Tens)} + ${toArabicNumber(carry)} = ${toArabicNumber(resultTens)}</span>`;
+      const tensExprNoCarry = `<span dir="ltr">${toArabicNumber(currentProblem.num1Tens)} + ${toArabicNumber(currentProblem.num2Tens)} = ${toArabicNumber(resultTens)}</span>`;
+      const finalNumber = `<span dir="ltr">${toArabicNumber(resultTens)}${toArabicNumber(resultOnes)}</span>`;
+
+      let explanationText = '';
+      if (needsRegrouping) {
+        explanationText = `
+          <strong>الخطوة ١:</strong> نجمع الآحاد: ${onesExpr}<br>
+          <strong>الخطوة ٢:</strong> الناتج أكبر من ٩؛ لذا نعيد التجميع.<br>
+          <strong>الخطوة ٣:</strong> نكتب <span dir="ltr">${toArabicNumber(resultOnes)}</span> في خانة الآحاد ونحمل <span dir="ltr">${toArabicNumber(carry)}</span> إلى العشرات.<br>
+          <strong>الخطوة ٤:</strong> نجمع العشرات: ${tensExprCarry}<br>
+          <strong>الناتج النهائي:</strong> ${finalNumber}
+        `;
+      } else {
+        explanationText = `
+          <strong>الخطوة ١:</strong> نجمع الآحاد: ${onesExpr}<br>
+          <strong>الخطوة ٢:</strong> الناتج أقل من ١٠؛ لا نحتاج إعادة تجميع.<br>
+          <strong>الخطوة ٣:</strong> نجمع العشرات: ${tensExprNoCarry}<br>
+          <strong>الناتج النهائي:</strong> ${finalNumber}
+        `;
+      }
+
+      document.getElementById('explanation-text').innerHTML = explanationText;
+      document.getElementById('explanation').style.display = 'block';
+    }
+
+    document.getElementById('new-btn').addEventListener('click', generateProblem);
+    document.getElementById('solve-btn').addEventListener('click', solveProblem);
+
+    const defaultConfig = {
+      main_title: 'إعادة التجميع في الجمع',
+      subtitle: 'أحتاج أحياناً إلى إعادة التجميع إذا كان ناتج جمع آحاد العددين أكثر من ٩',
+      author_name: 'فاطمة هزازي',
+      organization: 'ملتقى معلمي ومعلمات الرياضيات',
+      platform: 'الملتقى التفاعلي',
+      primary_color: '#667eea',
+      secondary_color: '#4CAF50',
+      background_gradient_start: '#667eea',
+      background_gradient_end: '#764ba2',
+      text_color: '#333333'
+    };
+
+    async function onConfigChange(config) {
+      document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+      document.getElementById('subtitle').textContent = config.subtitle || defaultConfig.subtitle;
+      document.getElementById('author-name').textContent = config.author_name || defaultConfig.author_name;
+      document.getElementById('organization').textContent = config.organization || defaultConfig.organization;
+      document.getElementById('platform').textContent = config.platform || defaultConfig.platform;
+
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+      const bgGradientStart = config.background_gradient_start || defaultConfig.background_gradient_start;
+      const bgGradientEnd = config.background_gradient_end || defaultConfig.background_gradient_end;
+      const textColor = config.text_color || defaultConfig.text_color;
+
+      document.body.style.background = `linear-gradient(135deg, ${bgGradientStart} 0%, ${bgGradientEnd} 100%)`;
+      document.querySelector('.header h1').style.color = primaryColor;
+      document.querySelector('.footer').style.borderTopColor = primaryColor;
+      document.querySelector('.footer .author').style.color = primaryColor;
+
+      const digitBoxes = document.querySelectorAll('.digit-box:not(.result-box)');
+      digitBoxes.forEach(box => { box.style.borderColor = primaryColor; box.style.color = textColor; });
+
+      const operators = document.querySelectorAll('.operator');
+      operators.forEach(op => { op.style.color = primaryColor; });
+
+      const lines = document.querySelectorAll('.line');
+      lines.forEach(line => { line.style.background = primaryColor; });
+
+      const primaryBtns = document.querySelectorAll('.btn-primary');
+      primaryBtns.forEach(btn => { btn.style.background = primaryColor; });
+
+      const secondaryBtns = document.querySelectorAll('.btn-secondary');
+      secondaryBtns.forEach(btn => { btn.style.background = secondaryColor; });
+
+      const resultBoxes = document.querySelectorAll('.result-box');
+      resultBoxes.forEach(box => { box.style.background = secondaryColor; });
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            { get: () => config.background_gradient_start || defaultConfig.background_gradient_start,
+              set: (value) => window.elementSdk.setConfig({ background_gradient_start: value }) },
+            { get: () => config.background_gradient_end || defaultConfig.background_gradient_end,
+              set: (value) => window.elementSdk.setConfig({ background_gradient_end: value }) },
+            { get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => window.elementSdk.setConfig({ text_color: value }) },
+            { get: () => config.primary_color || defaultConfig.primary_color,
+              set: (value) => window.elementSdk.setConfig({ primary_color: value }) },
+            { get: () => config.secondary_color || defaultConfig.secondary_color,
+              set: (value) => window.elementSdk.setConfig({ secondary_color: value }) }
+          ],
+          borderables: []
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['main_title', config.main_title || defaultConfig.main_title],
+          ['subtitle', config.subtitle || defaultConfig.subtitle],
+          ['author_name', config.author_name || defaultConfig.author_name],
+          ['organization', config.organization || defaultConfig.organization],
+          ['platform', config.platform || defaultConfig.platform]
+        ])
+      });
+    }
+
+    generateProblem();
+  </script>
+</body>
+</html>
